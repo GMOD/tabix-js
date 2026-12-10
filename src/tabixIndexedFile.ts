@@ -969,19 +969,23 @@ export default class TabixIndexedFile {
     // A file whose first data line opens it has no header to read. htslib
     // fills a contig's leading index windows with that contig's first record,
     // so this holds for its indexes; standalone tabix 0.2 left them at 0.
-    if (
-      firstDataLine?.blockPosition === 0 &&
+    // A file the index lists no records for is all header.
+    if (!firstDataLine) {
+      return unzip(await this.filehandle.readFile(opts))
+    } else if (
+      firstDataLine.blockPosition === 0 &&
       firstDataLine.dataPosition === 0
     ) {
       return new Uint8Array(0)
+    } else {
+      return unzip(
+        await this.filehandle.read(
+          firstDataLine.blockPosition + maxBlockSize,
+          0,
+          opts,
+        ),
+      )
     }
-
-    const maxFetch = (firstDataLine?.blockPosition ?? 0) + maxBlockSize
-    // TODO: what if we don't have a firstDataLine, and the header actually
-    // takes up more than one block? this case is not covered here
-
-    const buf = await this.filehandle.read(maxFetch, 0, opts)
-    return unzip(buf)
   }
 
   /**

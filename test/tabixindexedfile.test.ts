@@ -321,6 +321,21 @@ test('can fetch the entire header for a very large vcf header', async () => {
   expect(h.length).toEqual(5_315_655)
 })
 
+// no records, so the index gives no first data line to size the read by, and
+// the header compresses to more than one 64KB read
+test('fetches the whole header of a file that has no records', async () => {
+  const f = new TabixIndexedFile({
+    path: new URL('data/header_only.vcf.gz', import.meta.url).pathname,
+  })
+
+  const h = await f.getHeader()
+  expect(h.length).toEqual(248_428)
+  expect(h.endsWith('#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\n')).toBe(
+    true,
+  )
+  expect(await f.getHeaderLines()).toHaveLength(5002)
+})
+
 test('can fetch a CNV with length defined by END in INFO field', async () => {
   const f = new TabixIndexedFile({
     path: new URL('data/CNVtest.vcf.gz', import.meta.url).pathname,
