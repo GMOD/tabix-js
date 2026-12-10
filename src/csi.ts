@@ -1,14 +1,15 @@
-import Chunk from './chunk.ts'
 import IndexFile from './indexFile.ts'
 import {
   clampChunkEnds,
   memoizeByRefId,
   minVirtualOffset,
   parseAuxData,
+  parseChunks,
   parsePseudoBin,
 } from './util.ts'
 import { fromBytes } from './virtualOffset.ts'
 
+import type Chunk from './chunk.ts'
 import type { IndexData, Options, RefIndex } from './indexFile.ts'
 import type VirtualOffset from './virtualOffset.ts'
 
@@ -101,16 +102,8 @@ export default class CSI extends IndexFile {
           pos += 8
           const chunkCount = dataView.getInt32(pos, true)
           pos += 4
-          const chunks = Array.from<Chunk>({ length: chunkCount })
-          for (let k = 0; k < chunkCount; k++) {
-            chunks[k] = new Chunk(
-              fromBytes(bytes, pos),
-              fromBytes(bytes, pos + 8),
-              bin,
-            )
-            pos += 16
-          }
-          binIndex[bin] = chunks
+          binIndex[bin] = parseChunks(bytes, pos, chunkCount, bin)
+          pos += 16 * chunkCount
         }
       }
       clampChunkEnds(Object.values(binIndex).flat())

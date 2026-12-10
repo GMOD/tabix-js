@@ -1,14 +1,15 @@
-import Chunk from './chunk.ts'
 import IndexFile from './indexFile.ts'
 import {
   clampChunkEnds,
   memoizeByRefId,
   minVirtualOffset,
   parseAuxData,
+  parseChunks,
   parsePseudoBin,
 } from './util.ts'
 import { fromBytes } from './virtualOffset.ts'
 
+import type Chunk from './chunk.ts'
 import type { Options, RefIndex } from './indexFile.ts'
 import type VirtualOffset from './virtualOffset.ts'
 
@@ -141,32 +142,14 @@ export default class TabixIndex extends IndexFile {
       let stats
       for (let j = 0; j < binCount; j++) {
         const bin = dataView.getUint32(pos, true)
-        pos += 4
-        if (bin > maxBinNumber + 1) {
-          throw new Error(
-            'tabix index contains too many bins, please use a CSI index',
-          )
-        } else if (bin === maxBinNumber + 1) {
-          const chunkCount = dataView.getInt32(pos, true)
-          pos += 4
-          if (chunkCount === 2) {
-            stats = parsePseudoBin(bytes, pos + 16)
-          }
-          pos += 16 * chunkCount
-        } else {
-          const chunkCount = dataView.getInt32(pos, true)
-          pos += 4
-          const chunks = Array.from<Chunk>({ length: chunkCount })
-          for (let k = 0; k < chunkCount; k++) {
-            chunks[k] = new Chunk(
-              fromBytes(bytes, pos),
-              fromBytes(bytes, pos + 8),
-              bin,
-            )
-            pos += 16
-          }
-          binIndex[bin] = chunks
+        const chunkCount = dataView.getInt32(pos + 4, true)
+        pos += 8
+        if (bin <= maxBinNumber) {
+          binIndex[bin] = parseChunks(bytes, pos, chunkCount, bin)
+        } else if (chunkCount === 2) {
+          stats = parsePseudoBin(bytes, pos + 16)
         }
+        pos += 16 * chunkCount
       }
       const linearCount = dataView.getInt32(pos, true)
       pos += 4

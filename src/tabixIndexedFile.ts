@@ -1,5 +1,5 @@
 import { unzip, unzipChunkSegments } from '@gmod/bgzf-filehandle'
-import { SharedReadCache } from '@gmod/shared-read-cache'
+import { SharedReadCache, throwIfAborted } from '@gmod/shared-read-cache'
 import { LocalFile, RemoteFile } from 'generic-filehandle2'
 
 import CSI from './csi.ts'
@@ -9,7 +9,6 @@ import {
   forEachLinePiece,
   optimizeChunks,
   sliceSegments,
-  throwIfAborted,
 } from './util.ts'
 
 import type Chunk from './chunk.ts'
@@ -81,12 +80,6 @@ interface GetLinesOpts {
    */
   onProgress?: (bytesDownloaded: number, totalBytes?: number) => void
 }
-
-// The decompressed chunk plus its block offsets, as @gmod/bgzf-filehandle
-// returns them: cpositions/dpositions are Float64Arrays, which is what the
-// wasm decompressor produces, and only indexed reads and `.length` are used
-// here. Taken from the package rather than restated so the two can't drift.
-type ReadChunk = ChunkSegments
 
 function resolveFilehandle(
   filehandle?: GenericFilehandle,
@@ -472,7 +465,7 @@ function scanGafChunk(
 export default class TabixIndexedFile {
   private filehandle: GenericFilehandle
   private index: IndexFile
-  public chunkCache: SharedReadCache<Chunk, ReadChunk>
+  public chunkCache: SharedReadCache<Chunk, ChunkSegments>
 
   // Every chunk handed to the cache, by key, so a later chunk lying inside one
   // can read it instead of fetching its own span. withCachedContainers prunes
@@ -603,7 +596,7 @@ export default class TabixIndexedFile {
       url,
     })
 
-    this.chunkCache = new SharedReadCache<Chunk, ReadChunk>({
+    this.chunkCache = new SharedReadCache<Chunk, ChunkSegments>({
       maxSize: chunkCacheSize,
       // decompressed bytes, not entry count: we fetch compressed and cache
       // decompressed, and an entry is a whole chunk
@@ -714,19 +707,8 @@ export default class TabixIndexedFile {
     e: number | undefined,
     opts: GetLinesOpts | GetLinesCallback,
   ) {
-    let signal: AbortSignal | undefined
-    let options: Options = {}
-    let callback: GetLinesCallback
-    let onProgress: GetLinesOpts['onProgress']
-
-    if (typeof opts === 'function') {
-      callback = opts
-    } else {
-      options = opts
-      callback = opts.lineCallback
-      signal = opts.signal
-      onProgress = opts.onProgress
-    }
+    const options = typeof opts === 'function' ? { lineCallback: opts } : opts
+    const { lineCallback: callback, signal, onProgress } = options
 
     const metadata = await this.index.getMetadata(options)
     const start = s ?? 0
@@ -787,7 +769,7 @@ export default class TabixIndexedFile {
     // consumed. A query that stops in its first chunk issues exactly the reads
     // a sequential scan did; a long scan reaches full concurrency after three.
     let readAhead = 1
-    const reads: Promise<ReadChunk>[] = []
+    const reads: Promise<ChunkSegments>[] = []
     const ensureReadsStarted = (count: number) => {
       while (reads.length < Math.min(count, chunks.length)) {
         const c = chunks[reads.length]!

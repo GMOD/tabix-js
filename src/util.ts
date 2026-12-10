@@ -2,14 +2,9 @@ import LRU from '@jbrowse/quick-lru'
 
 import Chunk from './chunk.ts'
 import { longFromBytesToUnsigned } from './long.ts'
-import VirtualOffset from './virtualOffset.ts'
+import VirtualOffset, { fromBytes } from './virtualOffset.ts'
 
 // SYNC: ~/src/gmod/bam-js/src/util.ts optimizeChunks
-// Re-exported so the internal import path stays './util.ts'. The
-// implementation moved to @gmod/shared-read-cache, which needs it anyway --
-// every consumer of that package was carrying an identical copy.
-export { throwIfAborted } from '@gmod/shared-read-cache'
-
 export function optimizeChunks(chunks: Chunk[], lowest?: VirtualOffset) {
   const n = chunks.length
   if (n === 0) {
@@ -262,6 +257,21 @@ export function parseAuxData(bytes: Uint8Array, offset: number) {
     format,
     coordinateType,
   }
+}
+
+/** The `count` chunks of `bin` whose virtual offset pairs start at `offset`. */
+export function parseChunks(
+  bytes: Uint8Array,
+  offset: number,
+  count: number,
+  bin: number,
+) {
+  const chunks = Array.from<Chunk>({ length: count })
+  for (let k = 0; k < count; k++) {
+    const p = offset + k * 16
+    chunks[k] = new Chunk(fromBytes(bytes, p), fromBytes(bytes, p + 8), bin)
+  }
+  return chunks
 }
 
 export function parsePseudoBin(bytes: Uint8Array, offset: number) {
