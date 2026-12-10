@@ -15,7 +15,7 @@ import type {
 // node's zlib — a BGZF block is an ordinary gzip member, so this produces
 // exactly what the workers would. It exists because vitest runs under node,
 // where getSharedWorkerPool() returns undefined and the pooled branch of
-// unzipChunkSlice would otherwise never be reached by any test here.
+// unzipChunkSegments would otherwise never be reached by any test here.
 function fakePool() {
   return {
     decompressBlocks: vi.fn((input: PoolInput, blocks: BgzfBlockInfo[]) =>
@@ -35,9 +35,9 @@ function fakePool() {
 }
 
 // The same query chunkcache.test.ts uses for its multi-chunk case. It has to
-// span more than one BGZF block per chunk or unzipChunkSlice declines the pool
-// — one block is not worth a round trip — and the assertions below would then
-// pass against the in-process path.
+// inflate to at least POOL_MIN_DECOMPRESSED_BYTES or unzipChunkSegments
+// declines the pool, and the assertions below would then pass against the
+// in-process path.
 const [FILE, REF, START, END] = [
   'ncbi_human.sorted.gff.gz',
   'NC_000001.11',

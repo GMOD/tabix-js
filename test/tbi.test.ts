@@ -37,13 +37,12 @@ test('loads', async () => {
     skipLines: 0,
     maxRefLength: 536_870_912,
   })
-  console.warn = vi.fn()
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
   expect(
     await ti.blocksForRange('contigA', 7_334_998_796, 8_104_229_566),
   ).toEqual([])
-  expect(console.warn).toHaveBeenCalledWith(
-    'querying outside of possible tabix range',
-  )
+  expect(warn).toHaveBeenCalledWith('querying outside of possible tabix range')
+  warn.mockRestore()
 })
 test('failing tabix', async () => {
   const ti = new TBI({
