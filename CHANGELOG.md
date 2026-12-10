@@ -1,3 +1,35 @@
+## [3.13.2](https://github.com/GMOD/tabix-js/compare/v3.13.1...v3.13.2) (2026-12-10)
+
+### Bug Fixes
+
+- Read the whole header of a file with no records ([df466c9](https://github.com/GMOD/tabix-js/commit/df466c9dafbd37dfcc40017fdcada5139e9afe76))
+
+### Chores
+
+- Drop the vitest benchmarks ([188a7a7](https://github.com/GMOD/tabix-js/commit/188a7a78e45c0d746eef08a9c4d3a41fff3c57af))
+- Drop persisted checkout credentials and the publish job's cache ([ad6fbb4](https://github.com/GMOD/tabix-js/commit/ad6fbb446a74e1ea04006cd277bce7d771d98637))
+
+### Documentation
+
+- Drop the ADR and CONTRIBUTING entries from the README docs list ([db84ccc](https://github.com/GMOD/tabix-js/commit/db84ccc31e2bdb41b6e84a38a6c3ef75ff1a8aa2))
+- Trusted publishing adds provenance without a --provenance flag ([af8ecf1](https://github.com/GMOD/tabix-js/commit/af8ecf1f899e08b0bb99ec473198fdf72f0e052f))
+
+### Other Changes
+
+- Bump deps, drop unused dev deps and stale ignores ([e89eb3a](https://github.com/GMOD/tabix-js/commit/e89eb3af0f569a663e9d8addeb7d683b97fc3f9d))
+- Trim CLAUDE.md to what an agent gets wrong silently ([2dd7752](https://github.com/GMOD/tabix-js/commit/2dd775214222cd832e8498d21f48a021485c45cf))
+- Delete CLAUDE.md files whose content the tree already shows ([556ad7f](https://github.com/GMOD/tabix-js/commit/556ad7f7508897e5db11db01d7309be983a59dab))
+
+### Refactoring
+
+- Drop the typecasts and private-field reach-ins in tests ([2062301](https://github.com/GMOD/tabix-js/commit/206230190a309bdc9bd9c5bfa956ebcaf04a4fdb))
+- Share the chunk-list parse between TBI and CSI ([974fcd3](https://github.com/GMOD/tabix-js/commit/974fcd3f4074c9c5ee2e6351ddfa13a7476f2720))
+
+### Tests
+
+- Spy on the inflate readChunk actually calls ([31cf3f6](https://github.com/GMOD/tabix-js/commit/31cf3f652fda8dce1e776ae02f53f3ffa15e38a0))
+- Restore console.warn after the out-of-range query test ([a6c7ed5](https://github.com/GMOD/tabix-js/commit/a6c7ed5dd44b750caaa3398f827e95a4da3bd76f))
+
 ## [3.13.1](https://github.com/GMOD/tabix-js/compare/v3.13.0...v3.13.1) (2026-10-30)
 
 ### Bug Fixes
