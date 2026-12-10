@@ -1,4 +1,4 @@
-import { unzipChunkSlice } from '@gmod/bgzf-filehandle'
+import { unzipChunkSegments } from '@gmod/bgzf-filehandle'
 import { LocalFile } from 'generic-filehandle2'
 import { expect, test, vi } from 'vitest'
 
@@ -8,7 +8,7 @@ import type * as Bgzf from '@gmod/bgzf-filehandle'
 
 vi.mock('@gmod/bgzf-filehandle', async importOriginal => {
   const mod = await importOriginal<typeof Bgzf>()
-  return { ...mod, unzipChunkSlice: vi.fn(mod.unzipChunkSlice) }
+  return { ...mod, unzipChunkSegments: vi.fn(mod.unzipChunkSegments) }
 })
 
 // SYNC: ~/src/gmod/bam-js/test/cache.test.ts "an abandoned chunk is not
@@ -59,12 +59,12 @@ test('a chunk every waiter abandoned is not inflated', async () => {
   // fires, but the filehandle ignores it and hands the bytes over anyway
   a.abort()
   b.abort()
-  vi.mocked(unzipChunkSlice).mockClear()
+  vi.mocked(unzipChunkSegments).mockClear()
   release()
   await expect(pa).rejects.toThrow(/abort/i)
   await expect(pb).rejects.toThrow(/abort/i)
   await delivered
   await new Promise(resolve => setTimeout(resolve, 0))
 
-  expect(unzipChunkSlice).not.toHaveBeenCalled()
+  expect(unzipChunkSegments).not.toHaveBeenCalled()
 })
