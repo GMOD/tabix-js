@@ -1,10 +1,13 @@
 import { SharedBudget } from '@gmod/shared-read-cache'
 import { LocalFile } from 'generic-filehandle2'
-import { expect, test, vi } from 'vitest'
+import { afterEach, expect, test, vi } from 'vitest'
 
 import TabixIndexedFile from '../src/tabixIndexedFile.ts'
+import TBI from '../src/tbi.ts'
 
-import type IndexFile from '../src/indexFile.ts'
+afterEach(() => {
+  vi.restoreAllMocks()
+})
 
 // lets queued microtasks and timers run, so a joining caller reaches the
 // in-flight read before we abort the owner
@@ -406,14 +409,14 @@ test('a chunk read from a container returns what a cold read does', async () => 
     })
     return out
   }
-  const indexOf = (file: TabixIndexedFile) => {
-    // @ts-expect-error reaching into the index to offer it chunks
-    const index: IndexFile = file.index
-    return index
-  }
+  const index = new TBI({
+    filehandle: new LocalFile(
+      new URL('data/out.bed.gz.tbi', import.meta.url).pathname,
+    ),
+  })
   const { filehandle, f } = open('out.bed.gz')
-  const [container] = await indexOf(f).blocksForRange('ctgA', 0, 1_000_000)
-  const meta = await indexOf(f).parse()
+  const [container] = await index.blocksForRange('ctgA', 0, 1_000_000)
+  const meta = await index.parse()
   const leaves = Object.entries(meta.indices(meta.refNameToId.ctgA!)!.binIndex)
     .filter(([bin]) => +bin >= 4681)
     .flatMap(([, chunks]) => chunks)
@@ -427,9 +430,7 @@ test('a chunk read from a container returns what a cold read does', async () => 
   await run(f)
 
   const cold = open('out.bed.gz').f
-  for (const file of [f, cold]) {
-    vi.spyOn(indexOf(file), 'blocksForRange').mockResolvedValue([inner])
-  }
+  vi.spyOn(TBI.prototype, 'blocksForRange').mockResolvedValue([inner])
   const before = filehandle.reads
   const warm = await run(f)
   expect(filehandle.reads).toBe(before)

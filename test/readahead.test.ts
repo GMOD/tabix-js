@@ -1,10 +1,13 @@
 import { LocalFile } from 'generic-filehandle2'
-import { expect, test, vi } from 'vitest'
+import { afterEach, expect, test, vi } from 'vitest'
 
 import TabixIndexedFile from '../src/tabixIndexedFile.ts'
+import TBI from '../src/tbi.ts'
 import { optimizeChunks } from '../src/util.ts'
 
-import type IndexFile from '../src/indexFile.ts'
+afterEach(() => {
+  vi.restoreAllMocks()
+})
 
 // counts range requests, and makes each one settle a tick late so a read-ahead
 // window has to be genuinely concurrent to overlap with anything
@@ -25,8 +28,9 @@ class CountingFile extends LocalFile {
   }
 }
 
+const dir = new URL('data/', import.meta.url).pathname
+
 function open(file: string) {
-  const dir = new URL('data/', import.meta.url).pathname
   const filehandle = new CountingFile(`${dir}${file}`)
   return {
     filehandle,
@@ -53,12 +57,13 @@ async function count(f: TabixIndexedFile, ref: string, s: number, e: number) {
 // which is what blocksForRange returned for this window before it.
 test('a query that stops in its first chunk reads only that chunk', async () => {
   const { f, filehandle } = open('chr22_nanopore_subset.bed.gz')
-  // @ts-expect-error reaching into the index to offer it chunks
-  const index: IndexFile = f.index
+  const index = new TBI({
+    filehandle: new LocalFile(`${dir}chr22_nanopore_subset.bed.gz.tbi`),
+  })
   const { refNameToId, indices } = await index.parse()
   const offered = optimizeChunks(indices(refNameToId['22']!)!.binIndex[88]!)
   expect(offered).toHaveLength(7)
-  vi.spyOn(index, 'blocksForRange').mockResolvedValue(offered)
+  vi.spyOn(TBI.prototype, 'blocksForRange').mockResolvedValue(offered)
   await count(f, '22', 16e6, 16.02e6)
   expect(filehandle.reads).toBe(1)
 })

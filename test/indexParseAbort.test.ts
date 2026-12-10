@@ -100,6 +100,21 @@ class GatedFile implements GenericFilehandle {
   }
 }
 
+// A real signal stripped down to `aborted`, which is all a duck-typed signal
+// from a consumer, or from a browser older than Safari 15.4, can be relied on
+// to have
+function bareSignal(aborted: boolean) {
+  return Object.defineProperties(
+    aborted ? AbortSignal.abort() : new AbortController().signal,
+    {
+      throwIfAborted: { value: undefined },
+      addEventListener: { value: undefined },
+      removeEventListener: { value: undefined },
+      reason: { value: undefined },
+    },
+  )
+}
+
 // lets queued microtasks and timers run, so a joining caller reaches the
 // in-flight parse before we abort the owner
 function tick() {
@@ -179,17 +194,13 @@ test('a signal without throwIfAborted still cancels', async () => {
   // Consumers pass duck-typed signals, and so does any browser older than
   // Safari 15.4, where throwIfAborted and reason do not exist. Calling the
   // missing method would be a TypeError rather than the cancellation asked for.
-  const signal = { aborted: true } as AbortSignal
+  const parsed = tbi.parse({ signal: bareSignal(true) })
 
-  const e = await tbi
-    .parse({ signal })
-    .then(() => undefined)
-    .catch((err: unknown) => err)
   // Asserted by type, not by message: calling the missing method throws
   // "signal?.throwIfAborted is not a function", whose text matches /abort/i
   // perfectly well, so a message check passes on the very bug it should catch.
-  expect(e).toBeInstanceOf(DOMException)
-  expect((e as DOMException).name).toBe('AbortError')
+  await expect(parsed).rejects.toBeInstanceOf(DOMException)
+  await expect(parsed).rejects.toMatchObject({ name: 'AbortError' })
 })
 
 // The header is parsed once and shared by every caller, so it is the second
@@ -234,7 +245,7 @@ test('a duck-typed signal that has not aborted still reads', async () => {
     filehandle: new LocalFile('test/data/volvox.test.vcf.gz'),
     tbiFilehandle: new LocalFile('test/data/volvox.test.vcf.gz.tbi'),
   })
-  const signal = { aborted: false } as AbortSignal
+  const signal = bareSignal(false)
 
   expect(typeof (await tbi.getHeader({ signal }))).toBe('string')
   const lines: string[] = []

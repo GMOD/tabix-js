@@ -36,7 +36,7 @@ class RecordCollector {
   }
 
   expectNoDuplicates() {
-    const seen = {} as Record<string, number>
+    const seen: Record<string, number> = {}
     for (const { line, fileOffset } of this.records) {
       expect(seen[line]).toBe(undefined)
       seen[line] = fileOffset
@@ -188,7 +188,7 @@ test('can query gvcf.vcf.gz', async () => {
   expect(headerString.length).toEqual(53)
   expect(headerString.at(-1)).toEqual('\n')
 
-  const lines = [] as string[]
+  const lines: string[] = []
   await f.getLines('ctgB', 0, Infinity, l => {
     lines.push(l)
   })
