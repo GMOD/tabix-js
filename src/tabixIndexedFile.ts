@@ -893,13 +893,16 @@ export default class TabixIndexedFile {
               continue
             }
 
-            // parse start coordinate
-            const startCoordinate =
+            // A 1-based position of 0, VCF's for a telomere, counts as the
+            // first base, as htslib indexes it
+            const startCoordinate = Math.max(
               parseIntFromBytes(
                 buffer,
                 tabs[startCol - 1]! + 1,
                 tabs[startCol]!,
-              ) + coordinateOffset
+              ) + coordinateOffset,
+              0,
+            )
 
             if (startCoordinate >= end) {
               return true
