@@ -1,10 +1,13 @@
 import { describe, expect, test } from 'vitest'
 
 import TabixIndexedFile from '../src/tabixIndexedFile.ts'
+import { dataEndsAt } from '../src/util.ts'
+import VirtualOffset from '../src/virtualOffset.ts'
 
-// Four records of chr1, at 0, 500, 1,000,000 and 1,000,500, in a file without
-// the empty BGZF block that marks EOF
-describe.each(['no_eof_block.bed.gz'])('%s', name => {
+// Both hold four records of chr1, at 0, 500, 1,000,000 and 1,000,500.
+// unterminated.bed.gz has no newline after the last, and no_eof_block.bed.gz has
+// no empty BGZF block to mark EOF
+describe.each(['unterminated.bed.gz', 'no_eof_block.bed.gz'])('%s', name => {
   const path = new URL(`data/${name}`, import.meta.url).pathname
 
   async function query(f: TabixIndexedFile, start: number, end: number) {
@@ -41,4 +44,19 @@ describe.each(['no_eof_block.bed.gz'])('%s', name => {
     expect(warm).toEqual(cold)
     expect(f.chunkCache.size).toBe(1)
   })
+})
+
+test('a tail is a line only where the data ends at maxv', () => {
+  // two blocks of 10 bytes, starting at 0 and 100
+  const read = {
+    segments: [new Uint8Array(20)],
+    cpositions: Float64Array.of(0, 100, 200),
+    dpositions: Float64Array.of(0, 10, 20),
+  }
+  const at = (blockPosition: number, dataPosition: number) =>
+    dataEndsAt(read, new VirtualOffset(blockPosition, dataPosition))
+  expect(at(200, 0)).toBe(true)
+  expect(at(100, 5)).toBe(false)
+  // the data stopped before the block maxv names, as a cut-off response does
+  expect(at(300, 0)).toBe(false)
 })

@@ -7,6 +7,7 @@ import TBI from './tbi.ts'
 import {
   chunkBufferOffset,
   closePositions,
+  dataEndsAt,
   forEachLinePiece,
   optimizeChunks,
   sliceSegments,
@@ -797,10 +798,11 @@ export default class TabixIndexedFile {
         const to = chunkBufferOffset(cpositions, dpositions, want.maxv) + 1
         segments = sliceSegments(segments, from, to)
       }
+      const endsFile = dataEndsAt(read, want.maxv)
 
       if (gaf) {
         if (
-          forEachLinePiece(segments, from, (buffer, base) =>
+          forEachLinePiece(segments, from, endsFile, (buffer, base) =>
             scanGafChunk(
               buffer,
               base,
@@ -814,7 +816,7 @@ export default class TabixIndexedFile {
           return
         }
       } else if (
-        forEachLinePiece(segments, from, (buffer, base) => {
+        forEachLinePiece(segments, from, endsFile, (buffer, base) => {
           let blockStart = 0
           let pos = 0
 

@@ -343,14 +343,17 @@ const NEWLINE = 10
 /**
  * Hand `visit` the chunk's lines as pieces that each end on a newline, with
  * each piece's offset in the joined chunk. A piece is a view into one segment,
- * except a line that straddles two, which is copied into a piece of its own. A
- * trailing partial line is dropped, as a scan of the joined chunk drops it.
+ * except a line that straddles two, which is copied into a piece of its own.
+ * Bytes after the last newline are dropped, being the start of a line past the
+ * chunk, unless `endsFile` says they are the file's last line, whose piece is
+ * then given the newline it lacks.
  * Returns true as soon as `visit` does. `base` is where the first segment
  * starts in the joined chunk, for segments that `sliceSegments` cut from it.
  */
 export function forEachLinePiece(
   segments: Uint8Array[],
   base: number,
+  endsFile: boolean,
   visit: (buffer: Uint8Array, base: number) => boolean,
 ) {
   let carry: Uint8Array | undefined
@@ -383,7 +386,9 @@ export function forEachLinePiece(
     }
     base += segment.length
   }
-  return false
+  return carry !== undefined && endsFile
+    ? visit(concatUint8Array([carry, Uint8Array.of(NEWLINE)]), carryAt)
+    : false
 }
 
 /**
@@ -452,4 +457,18 @@ export function chunkBufferOffset(
   }
   const blockStart = lo === 0 ? 0 : dpositions[lo]!
   return blockStart - dpositions[0]! + v.dataPosition
+}
+
+/**
+ * Whether the data `read` holds stops exactly at `maxv`. A chunk's read runs a
+ * byte past maxv, a record boundary, so this holds only where the file ends
+ * there, and any bytes after the last newline are a line that lacks one. Data
+ * cut off before the block at maxv does not qualify.
+ */
+export function dataEndsAt(read: ChunkSegments, maxv: VirtualOffset) {
+  const { segments, cpositions, dpositions } = read
+  return (
+    cpositions.includes(maxv.blockPosition) &&
+    chunkBufferOffset(cpositions, dpositions, maxv) === totalLength(segments)
+  )
 }
