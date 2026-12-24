@@ -4,6 +4,8 @@ import Chunk from './chunk.ts'
 import { longFromBytesToUnsigned } from './long.ts'
 import VirtualOffset, { fromBytes } from './virtualOffset.ts'
 
+import type { ChunkSegments } from '@gmod/bgzf-filehandle'
+
 // SYNC: ~/src/gmod/bam-js/src/util.ts optimizeChunks
 export function optimizeChunks(chunks: Chunk[], lowest?: VirtualOffset) {
   const n = chunks.length
@@ -318,12 +320,16 @@ export function memoizeByRefId<T>(
   }
 }
 
-export function concatUint8Array(args: Uint8Array[]) {
+export function totalLength(args: Uint8Array[]) {
   let total = 0
   for (const entry of args) {
     total += entry.length
   }
-  const merged = new Uint8Array(total)
+  return total
+}
+
+export function concatUint8Array(args: Uint8Array[]) {
+  const merged = new Uint8Array(totalLength(args))
   let offset = 0
   for (const entry of args) {
     merged.set(entry, offset)
@@ -378,6 +384,31 @@ export function forEachLinePiece(
     base += segment.length
   }
   return false
+}
+
+/**
+ * unzipChunkSegments closes `cpositions` and `dpositions` with the end of the
+ * block at the chunk's maxv. In a file without the empty BGZF block that marks
+ * EOF, the last maxv is the file's size, where no block starts, so close them
+ * with the end of the data read.
+ */
+export function closePositions(
+  read: ChunkSegments,
+  chunk: Chunk,
+  bytesRead: number,
+): ChunkSegments {
+  const { segments, cpositions, dpositions } = read
+  if (cpositions.at(-1)! >= chunk.maxv.blockPosition) {
+    return read
+  }
+  const n = cpositions.length
+  const closedC = new Float64Array(n + 1)
+  closedC.set(cpositions)
+  closedC[n] = chunk.minv.blockPosition + bytesRead
+  const closedD = new Float64Array(n + 1)
+  closedD.set(dpositions)
+  closedD[n] = dpositions[0]! + totalLength(segments)
+  return { segments, cpositions: closedC, dpositions: closedD }
 }
 
 /** Views of the bytes `[from, to)` of the segments joined, without copying. */

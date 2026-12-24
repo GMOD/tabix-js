@@ -6,9 +6,11 @@ import CSI from './csi.ts'
 import TBI from './tbi.ts'
 import {
   chunkBufferOffset,
+  closePositions,
   forEachLinePiece,
   optimizeChunks,
   sliceSegments,
+  totalLength,
 } from './util.ts'
 
 import type Chunk from './chunk.ts'
@@ -600,13 +602,7 @@ export default class TabixIndexedFile {
       maxSize: chunkCacheSize,
       // decompressed bytes, not entry count: we fetch compressed and cache
       // decompressed, and an entry is a whole chunk
-      sizeOf: read => {
-        let bytes = 0
-        for (const segment of read.segments) {
-          bytes += segment.byteLength
-        }
-        return bytes
-      },
+      sizeOf: read => totalLength(read.segments),
       cacheKey: chunk => chunk.toString(),
       idleTimeoutMs: chunkCacheIdleTimeoutMs,
       budget: chunkCacheBudget,
@@ -1102,6 +1098,6 @@ export default class TabixIndexedFile {
     // the pending promise from getSharedWorkerPool(), and awaiting an
     // already-settled promise costs a microtask.
     const pool = await this.bgzfWorkerPool
-    return unzipChunkSegments(ret, c, pool)
+    return closePositions(await unzipChunkSegments(ret, c, pool), c, ret.length)
   }
 }
