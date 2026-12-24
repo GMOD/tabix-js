@@ -235,6 +235,28 @@ function getVcfEnd(
   return Math.max(endCoordinate, startCoordinate + svlen)
 }
 
+/**
+ * The reference bases a SAM CIGAR covers, as htslib's tbx_parse1 counts them
+ * when it files the record: M, D and N, but not = or X, and at least 1.
+ */
+function cigarSpan(buffer: Uint8Array, start: number, end: number) {
+  let span = 0
+  let length = 0
+  for (let i = start; i < end; i++) {
+    const c = buffer[i]!
+    if (c >= 48 && c <= 57) {
+      length = length * 10 + (c - 48)
+    } else {
+      // M, D, N
+      if (c === 77 || c === 68 || c === 78) {
+        span += length
+      }
+      length = 0
+    }
+  }
+  return Math.max(span, 1)
+}
+
 const COMMA = 44
 
 /**
@@ -725,7 +747,8 @@ export default class TabixIndexedFile {
     const isVCF = metadata.format === 'VCF'
     const refCol = metadata.columnNumbers.ref || 0
     const startCol = metadata.columnNumbers.start || 0
-    const endCol = isVCF ? 8 : metadata.columnNumbers.end || 0
+    const isSAM = metadata.format === 'SAM'
+    const endCol = isVCF ? 8 : isSAM ? 6 : metadata.columnNumbers.end || 0
     const maxColumn = Math.max(refCol, startCol, endCol)
     const metaCharCode = metadata.metaChar?.charCodeAt(0)
     const coordinateOffset =
@@ -896,6 +919,10 @@ export default class TabixIndexedFile {
                 tabs[endCol]!,
                 tabs[5]!,
               )
+            } else if (isSAM) {
+              endCoordinate =
+                startCoordinate +
+                cigarSpan(buffer, tabs[endCol - 1]! + 1, tabs[endCol]!)
             } else {
               endCoordinate = parseIntFromBytes(
                 buffer,
