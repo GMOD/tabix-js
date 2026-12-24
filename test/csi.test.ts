@@ -121,3 +121,18 @@ test('loffset pruning agrees with the TBI index', async () => {
   // guard against the whole comparison passing on empty results
   expect(compared).toBeGreaterThan(0)
 })
+
+// 8 ** 9 leaf bins, of which the file uses four. Visiting each one a
+// whole-contig query covers took most of a minute
+test('an open-ended query on a deep index visits only the bins it has', async () => {
+  const path = new URL('data/deep_bins.bed.gz', import.meta.url).pathname
+  const f = new TabixIndexedFile({ path, csiPath: `${path}.csi` })
+  expect((await f.getMetadata()).depth).toBe(9)
+  const names: string[] = []
+  const start = performance.now()
+  await f.getLines('chr1', undefined, undefined, line => {
+    names.push(line.split('\t')[3]!)
+  })
+  expect(performance.now() - start).toBeLessThan(2000)
+  expect(names).toEqual(['r0', 'r1', 'r2', 'r3'])
+}, 120_000)

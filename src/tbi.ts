@@ -6,6 +6,7 @@ import {
   parseAuxData,
   parseChunks,
   parsePseudoBin,
+  sortedBins,
 } from './util.ts'
 import { fromBytes } from './virtualOffset.ts'
 
@@ -162,7 +163,7 @@ export default class TabixIndex extends IndexFile {
         Object.values(binIndex).flat(),
         linearIndex.map(v => v.blockPosition),
       )
-      return { binIndex, linearIndex, stats }
+      return { binIndex, bins: sortedBins(binIndex), linearIndex, stats }
     }
 
     return {

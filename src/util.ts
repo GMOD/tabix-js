@@ -274,6 +274,27 @@ export function parseChunks(
   return chunks
 }
 
+export function sortedBins(binIndex: Record<number, Chunk[]>) {
+  return Object.keys(binIndex)
+    .map(Number)
+    .sort((a, b) => a - b)
+}
+
+/** The index of the first entry of `sorted` that is at least `value`. */
+export function firstAtLeast(sorted: number[], value: number) {
+  let lo = 0
+  let hi = sorted.length
+  while (lo < hi) {
+    const mid = (lo + hi) >>> 1
+    if (sorted[mid]! < value) {
+      lo = mid + 1
+    } else {
+      hi = mid
+    }
+  }
+  return lo
+}
+
 export function parsePseudoBin(bytes: Uint8Array, offset: number) {
   return { lineCount: longFromBytesToUnsigned(bytes, offset) }
 }

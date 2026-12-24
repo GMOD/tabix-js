@@ -6,6 +6,7 @@ import {
   parseAuxData,
   parseChunks,
   parsePseudoBin,
+  sortedBins,
 } from './util.ts'
 import { fromBytes } from './virtualOffset.ts'
 
@@ -107,7 +108,7 @@ export default class CSI extends IndexFile {
         }
       }
       clampChunkEnds(Object.values(binIndex).flat())
-      return { binIndex, loffsets, stats }
+      return { binIndex, bins: sortedBins(binIndex), loffsets, stats }
     }
 
     return {

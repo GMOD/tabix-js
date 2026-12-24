@@ -2,7 +2,7 @@ import { unzip } from '@gmod/bgzf-filehandle'
 import { SharedReadCache } from '@gmod/shared-read-cache'
 
 import Chunk from './chunk.ts'
-import { optimizeChunks } from './util.ts'
+import { firstAtLeast, optimizeChunks } from './util.ts'
 
 import type VirtualOffset from './virtualOffset.ts'
 import type { GenericFilehandle } from 'generic-filehandle2'
@@ -69,6 +69,8 @@ export interface Options {
 
 export interface RefIndex {
   binIndex: Record<number, Chunk[]>
+  /** the bins binIndex holds, ascending */
+  bins: number[]
   stats?: { lineCount: number }
   linearIndex?: VirtualOffset[]
   /** CSI only: per-bin loffset, the linear index's equivalent for pruning */
@@ -205,12 +207,15 @@ export default abstract class IndexFile {
     // Find chunks in overlapping bins. Leaf bins are not pruned.
     const chunks: Chunk[] = []
     for (const [start, end] of this.reg2bins(min, max, indexData)) {
-      for (let bin = start; bin <= end; bin++) {
-        const binChunks = ba.binIndex[bin]
-        if (binChunks) {
-          for (const c of binChunks) {
-            chunks.push(c)
-          }
+      // Walk the bins the index has, not every bin in the range: a contig-wide
+      // range covers 8 ** depth leaves, 16 million in a default `tabix -C`
+      for (
+        let i = firstAtLeast(ba.bins, start);
+        i < ba.bins.length && ba.bins[i]! <= end;
+        i++
+      ) {
+        for (const c of ba.binIndex[ba.bins[i]!]!) {
+          chunks.push(c)
         }
       }
     }
