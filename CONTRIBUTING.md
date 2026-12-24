@@ -41,8 +41,8 @@ side and the publish job's `needs: test` gates CI, so a `prepublishOnly` would
 run lint/test/build a third time per release.
 
 This repo is already configured. To set up a new package:
-`npm trust github <pkg> --file publish.yml --repo GMOD/<repo>` (requires
-npm >=11.10.0 and 2FA).
+`npm trust github <pkg> --file publish.yml --repo GMOD/<repo> --allow-publish`
+(requires npm >=11.15.0 and 2FA).
 
 Once npm publish succeeds, the `release` job creates the GitHub release for the
 tag, taking its notes from that version's CHANGELOG.md section.
