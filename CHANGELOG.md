@@ -1,3 +1,17 @@
+## [3.13.3](https://github.com/GMOD/tabix-js/compare/v3.13.2...v3.13.3) (2026-12-26)
+
+### Bug Fixes
+
+- Visit only the bins an index has ([33459b1](https://github.com/GMOD/tabix-js/commit/33459b1a6d211b0efb7bc3da532ecc9d756f9902))
+- Read a file that has no BGZF EOF block ([e99324b](https://github.com/GMOD/tabix-js/commit/e99324b54527362d69d59263eb6abd09e590aaf3))
+- Return a last line that has no newline ([26683ab](https://github.com/GMOD/tabix-js/commit/26683abfd9ebc2da23206de7a91d0071fd34249d))
+- End a SAM record where its CIGAR does ([ab2a842](https://github.com/GMOD/tabix-js/commit/ab2a842b00a8d4150be22205c2a95bdf2061fc73))
+- Treat a 1-based position of 0 as the first base ([ceda3f8](https://github.com/GMOD/tabix-js/commit/ceda3f842548bceb9696079fe26c0bab3f5a7322))
+
+### Documentation
+
+- Npm trust needs --allow-publish and npm 11.15 ([ba7cf4a](https://github.com/GMOD/tabix-js/commit/ba7cf4a734dfc96e506ed7c47d6e257cacf8e37c))
+
 ## [3.13.2](https://github.com/GMOD/tabix-js/compare/v3.13.1...v3.13.2) (2026-12-10)
 
 ### Bug Fixes
