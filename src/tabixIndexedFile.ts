@@ -6,7 +6,6 @@ import CSI from './csi.ts'
 import TBI from './tbi.ts'
 import {
   chunkBufferOffset,
-  closePositions,
   dataEndsAt,
   forEachLinePiece,
   optimizeChunks,
@@ -1130,6 +1129,6 @@ export default class TabixIndexedFile {
     // the pending promise from getSharedWorkerPool(), and awaiting an
     // already-settled promise costs a microtask.
     const pool = await this.bgzfWorkerPool
-    return closePositions(await unzipChunkSegments(ret, c, pool), c, ret.length)
+    return unzipChunkSegments(ret, c, pool)
   }
 }

@@ -391,31 +391,6 @@ export function forEachLinePiece(
     : false
 }
 
-/**
- * unzipChunkSegments closes `cpositions` and `dpositions` with the end of the
- * block at the chunk's maxv. In a file without the empty BGZF block that marks
- * EOF, the last maxv is the file's size, where no block starts, so close them
- * with the end of the data read.
- */
-export function closePositions(
-  read: ChunkSegments,
-  chunk: Chunk,
-  bytesRead: number,
-): ChunkSegments {
-  const { segments, cpositions, dpositions } = read
-  if (cpositions.at(-1)! >= chunk.maxv.blockPosition) {
-    return read
-  }
-  const n = cpositions.length
-  const closedC = new Float64Array(n + 1)
-  closedC.set(cpositions)
-  closedC[n] = chunk.minv.blockPosition + bytesRead
-  const closedD = new Float64Array(n + 1)
-  closedD.set(dpositions)
-  closedD[n] = dpositions[0]! + totalLength(segments)
-  return { segments, cpositions: closedC, dpositions: closedD }
-}
-
 /** Views of the bytes `[from, to)` of the segments joined, without copying. */
 export function sliceSegments(
   segments: Uint8Array[],
