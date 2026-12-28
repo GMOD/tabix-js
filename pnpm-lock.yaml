@@ -9,8 +9,8 @@ importers:
   .:
     dependencies:
       '@gmod/bgzf-filehandle':
-        specifier: ^6.8.4
-        version: 6.8.4
+        specifier: ^6.8.7
+        version: 6.8.7
       '@gmod/shared-read-cache':
         specifier: ^2.1.0
         version: 2.1.0
@@ -118,8 +118,8 @@ packages:
     resolution: {integrity: sha512-IkO+/KEUvwbVpiURZg+P7zF74z5Jxe0UgJxVni+RtoHQ6IZieXaO02kmadomap/q+l6bc/jdPGGqTjhuZnuz1Q==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=24}
 
-  '@gmod/bgzf-filehandle@6.8.4':
-    resolution: {integrity: sha512-eN3yOAfij5xTKARWFSAn61byFyRWjU5XQSvpm0+C7tptxHOGi/t0xMZt5V1/Lf4VxRT2By5yUu3RtBiG+oP0LA==}
+  '@gmod/bgzf-filehandle@6.8.7':
+    resolution: {integrity: sha512-qcBRHr/YYBD/5YTIef80dxI98e8S9V7OrnRHcLxUrB0owPoL7nUakNmUsOhMXm+TmPg3WcTmjP1+D2qTCM9kbQ==}
 
   '@gmod/shared-read-cache@2.1.0':
     resolution: {integrity: sha512-AyiUt0hiEGl7lWc1fuigbXR/RToIw3h72dalaRoSNau9WL9ux9rEfkcsXDYTgSDudehfAEQac1jTvn2zrfnELQ==}
@@ -823,6 +823,9 @@ packages:
 
   generic-filehandle2@2.5.1:
     resolution: {integrity: sha512-+0F0k0xH4erZEB3xOVBdrlJi0hyURYb/CygF8QyqAjLsitmoZYl86pMfTZ91/w2Z1CPK610mBy93bxyiby1CHA==}
+
+  generic-filehandle2@2.7.3:
+    resolution: {integrity: sha512-/iuOhoSJ2Uqb/oxRKWEF9IsRzAvvoyOWho1nDG2s8aSfGGYgdrpLThY4Vd6AiYnn3nGAKukamEjPI/4EDRcvaQ==}
 
   get-stream@9.0.1:
     resolution: {integrity: sha512-kVCxPF3vQM/N0B1PmoqVUqgHP+EeVjmZSQn+1oCRPxd2P21P2F19lIgbR3HBosbB1PUhOAoctJnfEn2GbN2eZA==}
@@ -1603,9 +1606,9 @@ snapshots:
       '@eslint/core': 1.2.1
       levn: 0.4.1
 
-  '@gmod/bgzf-filehandle@6.8.4':
+  '@gmod/bgzf-filehandle@6.8.7':
     dependencies:
-      generic-filehandle2: 2.5.1
+      generic-filehandle2: 2.7.3
       pako-esm2: 2.0.2
 
   '@gmod/shared-read-cache@2.1.0': {}
@@ -2264,6 +2267,8 @@ snapshots:
     optional: true
 
   generic-filehandle2@2.5.1: {}
+
+  generic-filehandle2@2.7.3: {}
 
   get-stream@9.0.1:
     dependencies:
