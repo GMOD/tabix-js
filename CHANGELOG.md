@@ -1,3 +1,13 @@
+## [3.13.4](https://github.com/GMOD/tabix-js/compare/v3.13.3...v3.13.4) (2026-12-28)
+
+### Chores
+
+- Require @gmod/bgzf-filehandle 6.8.7, which ends positions with the last block ([b3eb788](https://github.com/GMOD/tabix-js/commit/b3eb788fa6e0e0f2c64a6ef4ba15ffabdf911f1d))
+
+### Refactoring
+
+- Drop closePositions, which @gmod/bgzf-filehandle now does ([a18f3b2](https://github.com/GMOD/tabix-js/commit/a18f3b281beab471a1eaac705bf78a09cc412c62))
+
 ## [3.13.3](https://github.com/GMOD/tabix-js/compare/v3.13.2...v3.13.3) (2026-12-26)
 
 ### Bug Fixes
