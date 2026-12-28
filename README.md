@@ -8,58 +8,48 @@ Read Tabix-indexed files using either .tbi or .csi indexes.
 ## Install
 
 ```bash
-npm install @gmod/tabix
+npm install @gmod/tabix @gmod/range-cache-filehandle
 ```
 
 ## Usage
 
 ```typescript
 import { TabixIndexedFile } from '@gmod/tabix'
+import { RemoteFileWithRangeCache } from '@gmod/range-cache-filehandle'
 
-// Local file — TBI index assumed at path + '.tbi'
-const file = new TabixIndexedFile({ path: 'file.vcf.gz' })
+const url = 'https://example.com/file.vcf.gz'
+const file = new TabixIndexedFile({
+  filehandle: new RemoteFileWithRangeCache(url),
+  tbiFilehandle: new RemoteFileWithRangeCache(`${url}.tbi`),
+})
 
-// CSI index
+const lines: string[] = []
+await file.getLines('chr1', 200, 300, line => lines.push(line))
+```
+
+[`@gmod/range-cache-filehandle`](https://github.com/GMOD/range-cache-filehandle)
+merges nearby reads into one HTTP request and reuses bytes across queries. `url`
+and `tbiUrl` also work, but cache nothing: twenty half-overlapping windows
+panned across the 3.4 MB test BED file then read 11 MB.
+
+For local files, pass `path`. The index is assumed to be at `path` + `.tbi`, and
+a CSI index takes `csiPath`, `csiUrl` or `csiFilehandle`:
+
+```typescript
+const local = new TabixIndexedFile({ path: 'file.vcf.gz' })
 const csi = new TabixIndexedFile({
   path: 'file.vcf.gz',
   csiPath: 'file.vcf.gz.csi',
 })
-
-// Remote files: one HTTP request per read
-const remote = new TabixIndexedFile({
-  url: 'https://example.com/file.vcf.gz',
-  tbiUrl: 'https://example.com/file.vcf.gz.tbi',
-})
-
-// Remote files through a range cache (recommended)
-import { RemoteFileWithRangeCache } from '@gmod/range-cache-filehandle'
-
-const cached = new TabixIndexedFile({
-  filehandle: new RemoteFileWithRangeCache('https://example.com/file.vcf.gz'),
-  tbiFilehandle: new RemoteFileWithRangeCache(
-    'https://example.com/file.vcf.gz.tbi',
-  ),
-})
 ```
-
-A bare `url` sends one request per read and caches nothing.
-[`@gmod/range-cache-filehandle`](https://github.com/GMOD/range-cache-filehandle)
-merges neighboring blocks into one request and fetches each byte once. Without
-it, twenty half-overlapping windows panned across the 3.4 MB test BED file read
-11 MB.
 
 ### getLines
 
 Fetches lines overlapping a region. `start`/`end` are 0-based half-open
 coordinates (unlike the tabix CLI which uses 1-based closed).
 
-```typescript
-const lines: string[] = []
-await file.getLines('chr1', 200, 300, line => lines.push(line))
-```
-
-The callback also receives the virtual file offset and parsed coordinates for
-the line:
+The callback receives each line, and also the virtual file offset and parsed
+coordinates for the line:
 
 ```typescript
 await file.getLines('chr1', 200, 300, (line, fileOffset, start, end) => {
@@ -157,7 +147,6 @@ On a multi-sample VCF the pool speeds up end-to-end queries by about 1.4x; see
 - [docs/optimizations.md](docs/optimizations.md) — why each step looks the way
   it does
 - [docs/caching.md](docs/caching.md) — sizing the decompressed-chunk cache
-- [agent-docs/TODO.md](agent-docs/TODO.md) — what is worth doing next
 
 ## Academic Use
 
